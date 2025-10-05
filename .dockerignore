@@ -1,0 +1,11 @@
+target/
+!target/testDevSu-0.0.1-SNAPSHOT.jar
+.mvn/wrapper/maven-wrapper.jar
+.git
+.gitignore
+README.md
+Dockerfile
+docker-compose.yml
+*.log
+*.tmp
+.DS_Store

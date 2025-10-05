@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # Base de datos PostgreSQL
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: devsu-postgres
+    environment:
+      POSTGRES_DB: cuentas_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: devsu
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    networks:
+      - devsu-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d cuentas_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Microservicio Cliente-Persona
+  cliente-service:
+    build: .
+    container_name: devsu-cliente-service
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/cuentas_db
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: devsu
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    ports:
+      - "8080:8080"
+    networks:
+      - devsu-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/clientes"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  postgres_data:
+
+networks:
+  devsu-network:
+    driver: bridge
